@@ -1,0 +1,287 @@
+{
+  "name": "multi-word-highlighter",
+  "displayName": "Multi Word Highlighter",
+  "description": "Highlight multiple user-defined strings or regular expressions across open files with per-item colors, sidebar management, and persistence.",
+  "version": "1.0.0",
+  "publisher": "local-dev",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other",
+    "Visualization"
+  ],
+  "keywords": [
+    "highlight",
+    "highlighter",
+    "word",
+    "regex",
+    "search",
+    "decoration"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "multi-word-highlighter",
+          "title": "Word Highlighter",
+          "icon": "media/icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "multi-word-highlighter": [
+        {
+          "id": "multiWordHighlighter.list",
+          "name": "Highlighted Strings"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "multiWordHighlighter.list",
+        "contents": "ハイライトする文字列がまだ登録されていません。\n[文字列を追加](command:multiWordHighlighter.add)\nエディタでテキストを選択して右クリックからも追加できます。"
+      }
+    ],
+    "commands": [
+      {
+        "command": "multiWordHighlighter.add",
+        "title": "Add Highlight String",
+        "category": "Word Highlighter",
+        "icon": "$(add)"
+      },
+      {
+        "command": "multiWordHighlighter.addSelection",
+        "title": "Highlight Selected Text",
+        "category": "Word Highlighter",
+        "icon": "$(symbol-color)"
+      },
+      {
+        "command": "multiWordHighlighter.remove",
+        "title": "Remove Highlight String",
+        "category": "Word Highlighter",
+        "icon": "$(trash)"
+      },
+      {
+        "command": "multiWordHighlighter.edit",
+        "title": "Edit Highlight String",
+        "category": "Word Highlighter",
+        "icon": "$(edit)"
+      },
+      {
+        "command": "multiWordHighlighter.toggleItem",
+        "title": "Toggle Highlight On/Off",
+        "category": "Word Highlighter",
+        "icon": "$(eye)"
+      },
+      {
+        "command": "multiWordHighlighter.toggleCaseSensitive",
+        "title": "Toggle Case Sensitivity (Aa)",
+        "category": "Word Highlighter",
+        "icon": "$(case-sensitive)"
+      },
+      {
+        "command": "multiWordHighlighter.toggleRegex",
+        "title": "Toggle Regular Expression (.*)",
+        "category": "Word Highlighter",
+        "icon": "$(regex)"
+      },
+      {
+        "command": "multiWordHighlighter.changeColor",
+        "title": "Change Highlight Color",
+        "category": "Word Highlighter",
+        "icon": "$(paintcan)"
+      },
+      {
+        "command": "multiWordHighlighter.jumpToNextMatch",
+        "title": "Jump to Next Match",
+        "category": "Word Highlighter",
+        "icon": "$(arrow-down)"
+      },
+      {
+        "command": "multiWordHighlighter.enableAll",
+        "title": "Enable All Highlights",
+        "category": "Word Highlighter",
+        "icon": "$(eye)"
+      },
+      {
+        "command": "multiWordHighlighter.disableAll",
+        "title": "Disable All Highlights",
+        "category": "Word Highlighter",
+        "icon": "$(eye-closed)"
+      },
+      {
+        "command": "multiWordHighlighter.clearAll",
+        "title": "Clear All Highlights",
+        "category": "Word Highlighter",
+        "icon": "$(clear-all)"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "multiWordHighlighter.add",
+          "when": "view == multiWordHighlighter.list",
+          "group": "navigation@1"
+        },
+        {
+          "command": "multiWordHighlighter.enableAll",
+          "when": "view == multiWordHighlighter.list",
+          "group": "navigation@2"
+        },
+        {
+          "command": "multiWordHighlighter.disableAll",
+          "when": "view == multiWordHighlighter.list",
+          "group": "navigation@3"
+        },
+        {
+          "command": "multiWordHighlighter.clearAll",
+          "when": "view == multiWordHighlighter.list",
+          "group": "navigation@4"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "multiWordHighlighter.changeColor",
+          "when": "view == multiWordHighlighter.list && viewItem =~ /^highlightItem/",
+          "group": "inline@1"
+        },
+        {
+          "command": "multiWordHighlighter.edit",
+          "when": "view == multiWordHighlighter.list && viewItem =~ /^highlightItem/",
+          "group": "inline@2"
+        },
+        {
+          "command": "multiWordHighlighter.remove",
+          "when": "view == multiWordHighlighter.list && viewItem =~ /^highlightItem/",
+          "group": "inline@3"
+        },
+        {
+          "command": "multiWordHighlighter.jumpToNextMatch",
+          "when": "view == multiWordHighlighter.list && viewItem =~ /^highlightItem/",
+          "group": "1_navigation@1"
+        },
+        {
+          "command": "multiWordHighlighter.toggleItem",
+          "when": "view == multiWordHighlighter.list && viewItem =~ /^highlightItem/",
+          "group": "2_options@1"
+        },
+        {
+          "command": "multiWordHighlighter.toggleCaseSensitive",
+          "when": "view == multiWordHighlighter.list && viewItem =~ /^highlightItem/",
+          "group": "2_options@2"
+        },
+        {
+          "command": "multiWordHighlighter.toggleRegex",
+          "when": "view == multiWordHighlighter.list && viewItem =~ /^highlightItem/",
+          "group": "2_options@3"
+        },
+        {
+          "command": "multiWordHighlighter.changeColor",
+          "when": "view == multiWordHighlighter.list && viewItem =~ /^highlightItem/",
+          "group": "3_modify@1"
+        },
+        {
+          "command": "multiWordHighlighter.edit",
+          "when": "view == multiWordHighlighter.list && viewItem =~ /^highlightItem/",
+          "group": "3_modify@2"
+        },
+        {
+          "command": "multiWordHighlighter.remove",
+          "when": "view == multiWordHighlighter.list && viewItem =~ /^highlightItem/",
+          "group": "4_danger@1"
+        }
+      ],
+      "editor/context": [
+        {
+          "command": "multiWordHighlighter.addSelection",
+          "when": "editorHasSelection",
+          "group": "navigation@100"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Multi Word Highlighter",
+      "properties": {
+        "multiWordHighlighter.defaultCaseSensitive": {
+          "type": "boolean",
+          "default": false,
+          "description": "新しく追加する文字列で大文字・小文字を区別するかどうか（デフォルト: false）"
+        },
+        "multiWordHighlighter.defaultIsRegex": {
+          "type": "boolean",
+          "default": false,
+          "description": "新しく追加する文字列を正規表現として扱うかどうか（デフォルト: false）"
+        },
+        "multiWordHighlighter.storageScope": {
+          "type": "string",
+          "enum": [
+            "global",
+            "workspace"
+          ],
+          "default": "global",
+          "description": "登録した文字列の保存先（global: 全ワークスペース共通 / workspace: ワークスペースごと）"
+        },
+        "multiWordHighlighter.backgroundOpacity": {
+          "type": "number",
+          "default": 0.35,
+          "minimum": 0.1,
+          "maximum": 1.0,
+          "description": "ハイライト背景色の不透明度（0.1〜1.0）"
+        },
+        "multiWordHighlighter.showInOverviewRuler": {
+          "type": "boolean",
+          "default": true,
+          "description": "スクロールバー（Overview Ruler）にもハイライト位置を表示する"
+        },
+        "multiWordHighlighter.maxMatchesPerPattern": {
+          "type": "integer",
+          "default": 5000,
+          "minimum": 100,
+          "maximum": 50000,
+          "description": "1ファイル・1パターンあたりの最大ハイライト件数（パフォーマンス保護）"
+        },
+        "multiWordHighlighter.colorPalette": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$"
+          },
+          "default": [
+            "#FFD54F",
+            "#4FC3F7",
+            "#81C784",
+            "#F06292",
+            "#BA68C8",
+            "#FFB74D",
+            "#4DD0E1",
+            "#AED581",
+            "#E57373",
+            "#7986CB"
+          ],
+          "description": "自動割り当てに使用するハイライト色のパレット（#RRGGBB形式）"
+        }
+      }
+    }
+  },
+  "scripts": {
+    "build": "node esbuild.js",
+    "watch": "node esbuild.js --watch",
+    "typecheck": "tsc --noEmit",
+    "compile-tests": "tsc -p tsconfig.test.json",
+    "test": "npm run compile-tests && node --test out-test/test/**/*.test.js",
+    "vscode:prepublish": "npm run build",
+    "package": "vsce package --no-dependencies"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/vscode": "^1.85.0",
+    "@vscode/vsce": "^3.2.2",
+    "esbuild": "^0.24.2",
+    "typescript": "^5.7.2"
+  }
+}
