@@ -14,12 +14,11 @@
 ## 開発・動作確認方法
 
 1. このフォルダ（`multi-word-highlighter`）を VSCode で開きます。
-2. 依存関係をインストールしてビルドします：
+2. ビルド不要でそのまま動作します。`F5` キーを押して **Extension Development Host** を起動すると、新しい VSCode ウィンドウで拡張機能を試せます。
+3. ユニットテストを実行する場合：
    ```bash
-   npm install
-   npm run build
+   npm test
    ```
-3. `F5` キーを押して **Extension Development Host** を起動すると、新しい VSCode ウィンドウで拡張機能を試せます。
 
 ## VSIX としてインストールする方法
 

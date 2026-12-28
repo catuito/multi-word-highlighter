@@ -1,38 +1,55 @@
-import * as vscode from 'vscode';
-import { hexToRgba } from './colors';
-import { DEFAULT_MAX_MATCHES, findMatches } from './matcher';
-import { HighlightItem } from './models';
-import { HighlightStore } from './store';
+'use strict';
 
-export interface ActiveMatchInfo {
-  count: number;
-  truncated: boolean;
-  error?: string;
-}
+const vscode = require('vscode');
+const { hexToRgba } = require('./colors');
+const { DEFAULT_MAX_MATCHES, findMatches } = require('./matcher');
 
-interface DecorationEntry {
-  color: string;
-  opacity: number;
-  showInOverviewRuler: boolean;
-  decorationType: vscode.TextEditorDecorationType;
-}
+/** @typedef {import('./models').HighlightItem} HighlightItem */
+/** @typedef {import('./store').HighlightStore} HighlightStore */
 
-export class HighlightDecorator implements vscode.Disposable {
-  private readonly onDidUpdateActiveMatchesEmitter = new vscode.EventEmitter<void>();
-  public readonly onDidUpdateActiveMatches: vscode.Event<void> =
-    this.onDidUpdateActiveMatchesEmitter.event;
+/**
+ * @typedef {Object} ActiveMatchInfo
+ * @property {number} count
+ * @property {boolean} truncated
+ * @property {string} [error]
+ */
 
-  private readonly decorations = new Map<string, DecorationEntry>();
-  private readonly activeMatches = new Map<string, ActiveMatchInfo>();
-  private debounceTimer: ReturnType<typeof setTimeout> | undefined;
+/**
+ * @typedef {Object} DecorationEntry
+ * @property {string} color
+ * @property {number} opacity
+ * @property {boolean} showInOverviewRuler
+ * @property {vscode.TextEditorDecorationType} decorationType
+ */
 
-  constructor(private readonly store: HighlightStore) {}
+class HighlightDecorator {
+  /**
+   * @param {HighlightStore} store
+   */
+  constructor(store) {
+    this.store = store;
+    this.onDidUpdateActiveMatchesEmitter = new vscode.EventEmitter();
+    this.onDidUpdateActiveMatches = this.onDidUpdateActiveMatchesEmitter.event;
+    /** @type {Map<string, DecorationEntry>} */
+    this.decorations = new Map();
+    /** @type {Map<string, ActiveMatchInfo>} */
+    this.activeMatches = new Map();
+    /** @type {ReturnType<typeof setTimeout> | undefined} */
+    this.debounceTimer = undefined;
+  }
 
-  public getActiveMatchInfo(itemId: string): ActiveMatchInfo | undefined {
+  /**
+   * @param {string} itemId
+   * @returns {ActiveMatchInfo | undefined}
+   */
+  getActiveMatchInfo(itemId) {
     return this.activeMatches.get(itemId);
   }
 
-  public scheduleUpdate(document?: vscode.TextDocument): void {
+  /**
+   * @param {vscode.TextDocument} [document]
+   */
+  scheduleUpdate(document) {
     if (document) {
       const isVisible = vscode.window.visibleTextEditors.some(
         (editor) => editor.document === document
@@ -52,14 +69,17 @@ export class HighlightDecorator implements vscode.Disposable {
     }, 120);
   }
 
-  public refreshAllEditors(forceRecreateDecorations = false): void {
+  /**
+   * @param {boolean} [forceRecreateDecorations=false]
+   */
+  refreshAllEditors(forceRecreateDecorations = false) {
     const config = vscode.workspace.getConfiguration('multiWordHighlighter');
-    const opacity = config.get<number>('backgroundOpacity', 0.35);
-    const showInOverviewRuler = config.get<boolean>('showInOverviewRuler', true);
-    const maxMatches = config.get<number>('maxMatchesPerPattern', DEFAULT_MAX_MATCHES);
+    const opacity = config.get('backgroundOpacity', 0.35);
+    const showInOverviewRuler = config.get('showInOverviewRuler', true);
+    const maxMatches = config.get('maxMatchesPerPattern', DEFAULT_MAX_MATCHES);
 
     const items = this.store.getAll();
-    const activeItemIds = new Set<string>();
+    const activeItemIds = new Set();
 
     for (const item of items) {
       if (!item.enabled) {
@@ -107,9 +127,14 @@ export class HighlightDecorator implements vscode.Disposable {
     this.onDidUpdateActiveMatchesEmitter.fire();
   }
 
-  public getRangesForItem(editor: vscode.TextEditor, item: HighlightItem): vscode.Range[] {
+  /**
+   * @param {vscode.TextEditor} editor
+   * @param {HighlightItem} item
+   * @returns {vscode.Range[]}
+   */
+  getRangesForItem(editor, item) {
     const config = vscode.workspace.getConfiguration('multiWordHighlighter');
-    const maxMatches = config.get<number>('maxMatchesPerPattern', DEFAULT_MAX_MATCHES);
+    const maxMatches = config.get('maxMatchesPerPattern', DEFAULT_MAX_MATCHES);
     const text = editor.document.getText();
     const result = findMatches(text, item, maxMatches);
     return result.matches.map(
@@ -117,12 +142,13 @@ export class HighlightDecorator implements vscode.Disposable {
     );
   }
 
-  private applyToEditor(
-    editor: vscode.TextEditor,
-    items: readonly HighlightItem[],
-    maxMatches: number,
-    recordActiveStats: boolean
-  ): void {
+  /**
+   * @param {vscode.TextEditor} editor
+   * @param {readonly HighlightItem[]} items
+   * @param {number} maxMatches
+   * @param {boolean} recordActiveStats
+   */
+  applyToEditor(editor, items, maxMatches, recordActiveStats) {
     const text = editor.document.getText();
 
     for (const item of items) {
@@ -158,12 +184,15 @@ export class HighlightDecorator implements vscode.Disposable {
     }
   }
 
-  private createDecorationType(
-    color: string,
-    opacity: number,
-    showInOverviewRuler: boolean
-  ): vscode.TextEditorDecorationType {
-    const options: vscode.DecorationRenderOptions = {
+  /**
+   * @param {string} color
+   * @param {number} opacity
+   * @param {boolean} showInOverviewRuler
+   * @returns {vscode.TextEditorDecorationType}
+   */
+  createDecorationType(color, opacity, showInOverviewRuler) {
+    /** @type {vscode.DecorationRenderOptions} */
+    const options = {
       backgroundColor: hexToRgba(color, opacity),
       border: `1px solid ${hexToRgba(color, Math.min(1, opacity + 0.35))}`,
       borderRadius: '3px',
@@ -178,7 +207,10 @@ export class HighlightDecorator implements vscode.Disposable {
     return vscode.window.createTextEditorDecorationType(options);
   }
 
-  private disposeDecoration(itemId: string): void {
+  /**
+   * @param {string} itemId
+   */
+  disposeDecoration(itemId) {
     const existing = this.decorations.get(itemId);
     if (existing) {
       existing.decorationType.dispose();
@@ -186,7 +218,7 @@ export class HighlightDecorator implements vscode.Disposable {
     }
   }
 
-  public dispose(): void {
+  dispose() {
     if (this.debounceTimer) {
       clearTimeout(this.debounceTimer);
       this.debounceTimer = undefined;
@@ -199,3 +231,7 @@ export class HighlightDecorator implements vscode.Disposable {
     this.onDidUpdateActiveMatchesEmitter.dispose();
   }
 }
+
+module.exports = {
+  HighlightDecorator,
+};

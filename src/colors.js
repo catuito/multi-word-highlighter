@@ -1,6 +1,9 @@
-import { NamedColor } from './models';
+'use strict';
 
-export const PRESET_COLORS: readonly NamedColor[] = [
+/** @typedef {import('./models').NamedColor} NamedColor */
+
+/** @type {readonly NamedColor[]} */
+const PRESET_COLORS = [
   { label: 'Amber Yellow', hex: '#FFD54F' },
   { label: 'Sky Blue', hex: '#4FC3F7' },
   { label: 'Mint Green', hex: '#81C784' },
@@ -13,19 +16,33 @@ export const PRESET_COLORS: readonly NamedColor[] = [
   { label: 'Indigo Blue', hex: '#7986CB' },
 ];
 
-export const DEFAULT_COLOR_PALETTE: readonly string[] = PRESET_COLORS.map((c) => c.hex);
+/** @type {readonly string[]} */
+const DEFAULT_COLOR_PALETTE = PRESET_COLORS.map((c) => c.hex);
 
 const HEX_COLOR_RE = /^#([0-9a-fA-F]{6})$/;
 
-export function isValidHexColor(color: string): boolean {
+/**
+ * @param {string} color
+ * @returns {boolean}
+ */
+function isValidHexColor(color) {
   return HEX_COLOR_RE.test(color.trim());
 }
 
-export function normalizeHexColor(color: string): string {
+/**
+ * @param {string} color
+ * @returns {string}
+ */
+function normalizeHexColor(color) {
   return color.trim().toUpperCase();
 }
 
-export function hexToRgba(hex: string, alpha: number): string {
+/**
+ * @param {string} hex
+ * @param {number} alpha
+ * @returns {string}
+ */
+function hexToRgba(hex, alpha) {
   const normalized = hex.trim();
   const match = HEX_COLOR_RE.exec(normalized);
   if (!match) {
@@ -38,7 +55,11 @@ export function hexToRgba(hex: string, alpha: number): string {
   return `rgba(${r}, ${g}, ${b}, ${clampAlpha(alpha)})`;
 }
 
-function clampAlpha(alpha: number): number {
+/**
+ * @param {number} alpha
+ * @returns {number}
+ */
+function clampAlpha(alpha) {
   if (!Number.isFinite(alpha)) {
     return 0.35;
   }
@@ -48,12 +69,16 @@ function clampAlpha(alpha: number): number {
 /**
  * Selects the least-used color from the given palette so multiple registered
  * strings receive visually distinct highlight colors.
+ *
+ * @param {readonly string[]} existingColors
+ * @param {readonly string[]} palette
+ * @returns {string}
  */
-export function pickNextColor(existingColors: readonly string[], palette: readonly string[]): string {
+function pickNextColor(existingColors, palette) {
   const validPalette = palette.filter(isValidHexColor).map(normalizeHexColor);
   const effectivePalette = validPalette.length > 0 ? validPalette : DEFAULT_COLOR_PALETTE;
 
-  const usageCounts = new Map<string, number>();
+  const usageCounts = new Map();
   for (const hex of effectivePalette) {
     usageCounts.set(hex, 0);
   }
@@ -81,11 +106,25 @@ export function pickNextColor(existingColors: readonly string[], palette: readon
 /**
  * Builds an inline SVG data URI representing the item's highlight color.
  * Enabled items render as a filled circle; disabled items render as an outline.
+ *
+ * @param {string} hex
+ * @param {boolean} enabled
+ * @returns {string}
  */
-export function createColorSwatchSvgDataUri(hex: string, enabled: boolean): string {
+function createColorSwatchSvgDataUri(hex, enabled) {
   const safeHex = isValidHexColor(hex) ? normalizeHexColor(hex) : '#FFD54F';
   const svg = enabled
     ? `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="${safeHex}" stroke="${safeHex}" stroke-width="1.5"/></svg>`
     : `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5" fill="none" stroke="${safeHex}" stroke-width="1.5" stroke-dasharray="2.5 2" opacity="0.55"/></svg>`;
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
 }
+
+module.exports = {
+  PRESET_COLORS,
+  DEFAULT_COLOR_PALETTE,
+  isValidHexColor,
+  normalizeHexColor,
+  hexToRgba,
+  pickNextColor,
+  createColorSwatchSvgDataUri,
+};

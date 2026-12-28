@@ -1,26 +1,32 @@
-import * as vscode from 'vscode';
-import {
+'use strict';
+
+const vscode = require('vscode');
+const {
   createColorSwatchSvgDataUri,
   isValidHexColor,
   normalizeHexColor,
   PRESET_COLORS,
-} from './colors';
-import { HighlightDecorator } from './decorator';
-import { validatePattern } from './matcher';
-import { HighlightItem } from './models';
-import { HighlightStore } from './store';
-import { HighlightTreeDataProvider, HighlightTreeItem } from './treeView';
+} = require('./colors');
+const { HighlightDecorator } = require('./decorator');
+const { validatePattern } = require('./matcher');
+const { HighlightStore } = require('./store');
+const { HighlightTreeDataProvider } = require('./treeView');
 
-interface ItemQuickPick extends vscode.QuickPickItem {
-  item: HighlightItem;
-}
+/** @typedef {import('./models').HighlightItem} HighlightItem */
+/** @typedef {import('./treeView').HighlightTreeItem} HighlightTreeItem */
 
-interface ColorQuickPick extends vscode.QuickPickItem {
-  hex?: string;
-  isCustom?: boolean;
-}
+/**
+ * @typedef {vscode.QuickPickItem & { item: HighlightItem }} ItemQuickPick
+ */
 
-export function activate(context: vscode.ExtensionContext): void {
+/**
+ * @typedef {vscode.QuickPickItem & { hex?: string, isCustom?: boolean }} ColorQuickPick
+ */
+
+/**
+ * @param {vscode.ExtensionContext} context
+ */
+function activate(context) {
   const store = new HighlightStore(context);
   const decorator = new HighlightDecorator(store);
   const treeProvider = new HighlightTreeDataProvider(store, decorator);
@@ -80,32 +86,26 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.commands.registerCommand('multiWordHighlighter.addSelection', () =>
       addSelectionCommand(store)
     ),
-    vscode.commands.registerCommand(
-      'multiWordHighlighter.remove',
-      (target?: HighlightTreeItem) => removeHighlightCommand(store, target)
+    vscode.commands.registerCommand('multiWordHighlighter.remove', (target) =>
+      removeHighlightCommand(store, target)
     ),
-    vscode.commands.registerCommand('multiWordHighlighter.edit', (target?: HighlightTreeItem) =>
+    vscode.commands.registerCommand('multiWordHighlighter.edit', (target) =>
       editHighlightCommand(store, target)
     ),
-    vscode.commands.registerCommand(
-      'multiWordHighlighter.toggleItem',
-      (target?: HighlightTreeItem) => toggleItemCommand(store, target)
+    vscode.commands.registerCommand('multiWordHighlighter.toggleItem', (target) =>
+      toggleItemCommand(store, target)
     ),
-    vscode.commands.registerCommand(
-      'multiWordHighlighter.toggleCaseSensitive',
-      (target?: HighlightTreeItem) => toggleCaseSensitiveCommand(store, target)
+    vscode.commands.registerCommand('multiWordHighlighter.toggleCaseSensitive', (target) =>
+      toggleCaseSensitiveCommand(store, target)
     ),
-    vscode.commands.registerCommand(
-      'multiWordHighlighter.toggleRegex',
-      (target?: HighlightTreeItem) => toggleRegexCommand(store, target)
+    vscode.commands.registerCommand('multiWordHighlighter.toggleRegex', (target) =>
+      toggleRegexCommand(store, target)
     ),
-    vscode.commands.registerCommand(
-      'multiWordHighlighter.changeColor',
-      (target?: HighlightTreeItem) => changeColorCommand(store, target)
+    vscode.commands.registerCommand('multiWordHighlighter.changeColor', (target) =>
+      changeColorCommand(store, target)
     ),
-    vscode.commands.registerCommand(
-      'multiWordHighlighter.jumpToNextMatch',
-      (target?: HighlightTreeItem) => jumpToNextMatchCommand(store, decorator, target)
+    vscode.commands.registerCommand('multiWordHighlighter.jumpToNextMatch', (target) =>
+      jumpToNextMatchCommand(store, decorator, target)
     ),
     vscode.commands.registerCommand('multiWordHighlighter.enableAll', async () => {
       await store.setAllEnabled(true);
@@ -137,14 +137,17 @@ export function activate(context: vscode.ExtensionContext): void {
   decorator.refreshAllEditors();
 }
 
-export function deactivate(): void {
+function deactivate() {
   // Disposables are cleaned up automatically via context.subscriptions
 }
 
-async function addHighlightCommand(store: HighlightStore): Promise<void> {
+/**
+ * @param {HighlightStore} store
+ */
+async function addHighlightCommand(store) {
   const config = vscode.workspace.getConfiguration('multiWordHighlighter');
-  const defaultCaseSensitive = config.get<boolean>('defaultCaseSensitive', false);
-  const defaultIsRegex = config.get<boolean>('defaultIsRegex', false);
+  const defaultCaseSensitive = config.get('defaultCaseSensitive', false);
+  const defaultIsRegex = config.get('defaultIsRegex', false);
 
   const prefill = getSingleLineSelection(vscode.window.activeTextEditor);
 
@@ -183,7 +186,10 @@ async function addHighlightCommand(store: HighlightStore): Promise<void> {
   vscode.window.setStatusBarMessage(`ハイライトを追加しました: "${input}"`, 3000);
 }
 
-async function addSelectionCommand(store: HighlightStore): Promise<void> {
+/**
+ * @param {HighlightStore} store
+ */
+async function addSelectionCommand(store) {
   const editor = vscode.window.activeTextEditor;
   if (!editor) {
     await addHighlightCommand(store);
@@ -206,7 +212,7 @@ async function addSelectionCommand(store: HighlightStore): Promise<void> {
   }
 
   const config = vscode.workspace.getConfiguration('multiWordHighlighter');
-  const defaultCaseSensitive = config.get<boolean>('defaultCaseSensitive', false);
+  const defaultCaseSensitive = config.get('defaultCaseSensitive', false);
 
   // Selected text is treated as literal string so symbols like `.` or `(` don't break
   const existing = store.findDuplicate(selectedText, defaultCaseSensitive, false);
@@ -227,10 +233,11 @@ async function addSelectionCommand(store: HighlightStore): Promise<void> {
   vscode.window.setStatusBarMessage(`ハイライトを追加しました: "${selectedText}"`, 3000);
 }
 
-async function removeHighlightCommand(
-  store: HighlightStore,
-  target?: HighlightTreeItem
-): Promise<void> {
+/**
+ * @param {HighlightStore} store
+ * @param {HighlightTreeItem} [target]
+ */
+async function removeHighlightCommand(store, target) {
   if (target) {
     await store.remove(target.item.id);
     vscode.window.setStatusBarMessage(`ハイライトを削除しました: "${target.item.pattern}"`, 2500);
@@ -243,7 +250,7 @@ async function removeHighlightCommand(
     return;
   }
 
-  const picked = await vscode.window.showQuickPick<ItemQuickPick>(
+  const picked = await vscode.window.showQuickPick(
     items.map((item) => toItemQuickPick(item)),
     {
       title: '削除するハイライト文字列を選択',
@@ -262,10 +269,11 @@ async function removeHighlightCommand(
   vscode.window.setStatusBarMessage(`${picked.length}件のハイライトを削除しました`, 2500);
 }
 
-async function editHighlightCommand(
-  store: HighlightStore,
-  target?: HighlightTreeItem
-): Promise<void> {
+/**
+ * @param {HighlightStore} store
+ * @param {HighlightTreeItem} [target]
+ */
+async function editHighlightCommand(store, target) {
   const item = await resolveTargetItem(store, target, '編集するハイライト文字列を選択');
   if (!item) {
     return;
@@ -296,10 +304,11 @@ async function editHighlightCommand(
   await store.update(item.id, { pattern: nextPattern });
 }
 
-async function toggleItemCommand(
-  store: HighlightStore,
-  target?: HighlightTreeItem
-): Promise<void> {
+/**
+ * @param {HighlightStore} store
+ * @param {HighlightTreeItem} [target]
+ */
+async function toggleItemCommand(store, target) {
   const item = await resolveTargetItem(store, target, 'ON/OFFを切り替える文字列を選択');
   if (!item) {
     return;
@@ -307,10 +316,11 @@ async function toggleItemCommand(
   await store.update(item.id, { enabled: !item.enabled });
 }
 
-async function toggleCaseSensitiveCommand(
-  store: HighlightStore,
-  target?: HighlightTreeItem
-): Promise<void> {
+/**
+ * @param {HighlightStore} store
+ * @param {HighlightTreeItem} [target]
+ */
+async function toggleCaseSensitiveCommand(store, target) {
   const item = await resolveTargetItem(store, target, '大文字・小文字の区別を切り替える文字列を選択');
   if (!item) {
     return;
@@ -323,10 +333,11 @@ async function toggleCaseSensitiveCommand(
   );
 }
 
-async function toggleRegexCommand(
-  store: HighlightStore,
-  target?: HighlightTreeItem
-): Promise<void> {
+/**
+ * @param {HighlightStore} store
+ * @param {HighlightTreeItem} [target]
+ */
+async function toggleRegexCommand(store, target) {
   const item = await resolveTargetItem(store, target, '正規表現モードを切り替える文字列を選択');
   if (!item) {
     return;
@@ -349,10 +360,11 @@ async function toggleRegexCommand(
   );
 }
 
-async function changeColorCommand(
-  store: HighlightStore,
-  target?: HighlightTreeItem
-): Promise<void> {
+/**
+ * @param {HighlightStore} store
+ * @param {HighlightTreeItem} [target]
+ */
+async function changeColorCommand(store, target) {
   const item = await resolveTargetItem(store, target, '色を変更する文字列を選択');
   if (!item) {
     return;
@@ -361,7 +373,8 @@ async function changeColorCommand(
   const palette = store.getColorPalette();
   const presetNameByHex = new Map(PRESET_COLORS.map((c) => [c.hex.toUpperCase(), c.label]));
 
-  const picks: ColorQuickPick[] = palette.map((rawHex) => {
+  /** @type {ColorQuickPick[]} */
+  const picks = palette.map((rawHex) => {
     const hex = normalizeHexColor(rawHex);
     const label = presetNameByHex.get(hex) ?? hex;
     const isCurrent = hex === item.color.toUpperCase();
@@ -408,11 +421,12 @@ async function changeColorCommand(
   }
 }
 
-async function jumpToNextMatchCommand(
-  store: HighlightStore,
-  decorator: HighlightDecorator,
-  target?: HighlightTreeItem
-): Promise<void> {
+/**
+ * @param {HighlightStore} store
+ * @param {HighlightDecorator} decorator
+ * @param {HighlightTreeItem} [target]
+ */
+async function jumpToNextMatchCommand(store, decorator, target) {
   const editor = vscode.window.activeTextEditor;
   if (!editor) {
     vscode.window.showInformationMessage('アクティブなエディタが開かれていません。');
@@ -448,11 +462,13 @@ async function jumpToNextMatchCommand(
   editor.revealRange(nextRange, vscode.TextEditorRevealType.InCenterIfOutsideViewport);
 }
 
-async function resolveTargetItem(
-  store: HighlightStore,
-  target: HighlightTreeItem | undefined,
-  placeholder: string
-): Promise<HighlightItem | undefined> {
+/**
+ * @param {HighlightStore} store
+ * @param {HighlightTreeItem | undefined} target
+ * @param {string} placeholder
+ * @returns {Promise<HighlightItem | undefined>}
+ */
+async function resolveTargetItem(store, target, placeholder) {
   if (target) {
     return store.getById(target.item.id) ?? target.item;
   }
@@ -463,7 +479,7 @@ async function resolveTargetItem(
     return undefined;
   }
 
-  const picked = await vscode.window.showQuickPick<ItemQuickPick>(
+  const picked = await vscode.window.showQuickPick(
     items.map((item) => toItemQuickPick(item)),
     {
       placeHolder: placeholder,
@@ -473,8 +489,12 @@ async function resolveTargetItem(
   return picked?.item;
 }
 
-function toItemQuickPick(item: HighlightItem): ItemQuickPick {
-  const badges: string[] = [];
+/**
+ * @param {HighlightItem} item
+ * @returns {ItemQuickPick}
+ */
+function toItemQuickPick(item) {
+  const badges = [];
   if (!item.enabled) {
     badges.push('OFF');
   }
@@ -493,10 +513,19 @@ function toItemQuickPick(item: HighlightItem): ItemQuickPick {
   };
 }
 
-function getSingleLineSelection(editor: vscode.TextEditor | undefined): string {
+/**
+ * @param {vscode.TextEditor | undefined} editor
+ * @returns {string}
+ */
+function getSingleLineSelection(editor) {
   if (!editor || editor.selection.isEmpty) {
     return '';
   }
   const text = editor.document.getText(editor.selection);
   return text.includes('\n') ? '' : text;
 }
+
+module.exports = {
+  activate,
+  deactivate,
+};

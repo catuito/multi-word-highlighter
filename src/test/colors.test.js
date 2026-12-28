@@ -1,12 +1,14 @@
-import * as assert from 'node:assert/strict';
-import { describe, it } from 'node:test';
-import {
+'use strict';
+
+const assert = require('node:assert/strict');
+const { describe, it } = require('node:test');
+const {
   createColorSwatchSvgDataUri,
   DEFAULT_COLOR_PALETTE,
   hexToRgba,
   isValidHexColor,
   pickNextColor,
-} from '../colors';
+} = require('../colors');
 
 describe('colors', () => {
   it('validates 6-digit hex colors', () => {

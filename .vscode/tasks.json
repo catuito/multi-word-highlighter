@@ -3,17 +3,11 @@
   "tasks": [
     {
       "type": "npm",
-      "script": "build",
+      "script": "test",
       "group": {
-        "kind": "build",
+        "kind": "test",
         "isDefault": true
       },
-      "problemMatcher": []
-    },
-    {
-      "type": "npm",
-      "script": "watch",
-      "isBackground": true,
       "problemMatcher": []
     }
   ]
