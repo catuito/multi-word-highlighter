@@ -2,13 +2,7 @@
   "compilerOptions": {
     "module": "CommonJS",
     "target": "ES2022",
-    "lib": ["ES2022"],
-    "checkJs": true,
-    "strict": false,
-    "skipLibCheck": true,
-    "maxNodeModuleJsDepth": 0,
-    "noEmit": true
+    "checkJs": false
   },
-  "include": ["src/**/*.js"],
-  "exclude": ["node_modules"]
+  "include": ["src/**/*.js"]
 }

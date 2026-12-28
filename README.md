@@ -14,18 +14,21 @@
 ## 開発・動作確認方法
 
 1. このフォルダ（`multi-word-highlighter`）を VSCode で開きます。
-2. ビルド不要でそのまま動作します。`F5` キーを押して **Extension Development Host** を起動すると、新しい VSCode ウィンドウで拡張機能を試せます。
-3. ユニットテストを実行する場合：
+2. `npm install` やビルドは不要でそのまま動作します。`F5` キーを押して **Extension Development Host** を起動すると、新しい VSCode ウィンドウで拡張機能を試せます。
+3. ユニットテストを実行する場合（Node.js 標準機能のみで実行可能）：
    ```bash
-   npm test
+   node --test src/test/**/*.test.js
    ```
 
-## VSIX としてインストールする方法
+## インストール方法
+
+同梱の VSIX ファイルをインストールする場合：
 
 ```bash
-npm run package
 code --install-extension multi-word-highlighter-1.0.0.vsix
 ```
+
+または、このフォルダ自体を VSCode の拡張機能フォルダ（`~/.vscode/extensions/multi-word-highlighter` 等）へ直接コピーしても動作します。
 
 ## 設定項目 (`settings.json`)
 

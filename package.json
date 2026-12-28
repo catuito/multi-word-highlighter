@@ -269,12 +269,6 @@
     }
   },
   "scripts": {
-    "test": "node --test src/test/**/*.test.js",
-    "package": "vsce package --no-dependencies"
-  },
-  "devDependencies": {
-    "@types/node": "^22.0.0",
-    "@types/vscode": "^1.85.0",
-    "@vscode/vsce": "^3.2.2"
+    "test": "node --test src/test/**/*.test.js"
   }
 }
