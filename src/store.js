@@ -1,55 +1,74 @@
-import * as crypto from 'crypto';
-import * as vscode from 'vscode';
-import { DEFAULT_COLOR_PALETTE, isValidHexColor, normalizeHexColor, pickNextColor } from './colors';
-import { HighlightItem } from './models';
+'use strict';
+
+const crypto = require('crypto');
+const vscode = require('vscode');
+const {
+  DEFAULT_COLOR_PALETTE,
+  isValidHexColor,
+  normalizeHexColor,
+  pickNextColor,
+} = require('./colors');
+
+/** @typedef {import('./models').HighlightItem} HighlightItem */
 
 const STORAGE_KEY = 'multiWordHighlighter.items';
 
-export class HighlightStore implements vscode.Disposable {
-  private readonly onDidChangeEmitter = new vscode.EventEmitter<void>();
-  public readonly onDidChange: vscode.Event<void> = this.onDidChangeEmitter.event;
-
-  private items: HighlightItem[] = [];
-
-  constructor(private readonly context: vscode.ExtensionContext) {
+class HighlightStore {
+  /**
+   * @param {vscode.ExtensionContext} context
+   */
+  constructor(context) {
+    this.context = context;
+    this.onDidChangeEmitter = new vscode.EventEmitter();
+    this.onDidChange = this.onDidChangeEmitter.event;
+    /** @type {HighlightItem[]} */
+    this.items = [];
     this.load();
   }
 
-  private getMemento(): vscode.Memento {
+  /**
+   * @returns {vscode.Memento}
+   */
+  getMemento() {
+    /** @type {string} */
     const scope = vscode.workspace
       .getConfiguration('multiWordHighlighter')
-      .get<string>('storageScope', 'global');
+      .get('storageScope', 'global');
     return scope === 'workspace' ? this.context.workspaceState : this.context.globalState;
   }
 
-  public getColorPalette(): string[] {
+  /**
+   * @returns {string[]}
+   */
+  getColorPalette() {
     const configured = vscode.workspace
       .getConfiguration('multiWordHighlighter')
-      .get<string[]>('colorPalette', [...DEFAULT_COLOR_PALETTE]);
+      .get('colorPalette', [...DEFAULT_COLOR_PALETTE]);
     return Array.isArray(configured) && configured.length > 0
       ? configured
       : [...DEFAULT_COLOR_PALETTE];
   }
 
-  public reload(): void {
+  reload() {
     this.load();
     this.onDidChangeEmitter.fire();
   }
 
-  private load(): void {
-    const saved = this.getMemento().get<unknown>(STORAGE_KEY, []);
+  load() {
+    const saved = this.getMemento().get(STORAGE_KEY, []);
     if (!Array.isArray(saved)) {
       this.items = [];
       return;
     }
 
     const palette = this.getColorPalette();
-    const loaded: HighlightItem[] = [];
+    /** @type {HighlightItem[]} */
+    const loaded = [];
     for (const raw of saved) {
       if (!raw || typeof raw !== 'object') {
         continue;
       }
-      const candidate = raw as Partial<HighlightItem>;
+      const candidate = raw;
       if (typeof candidate.pattern !== 'string' || candidate.pattern.length === 0) {
         continue;
       }
@@ -72,25 +91,34 @@ export class HighlightStore implements vscode.Disposable {
     this.items = loaded;
   }
 
-  private async persist(): Promise<void> {
+  async persist() {
     await this.getMemento().update(STORAGE_KEY, this.items);
     this.onDidChangeEmitter.fire();
   }
 
-  public getAll(): readonly HighlightItem[] {
+  /**
+   * @returns {readonly HighlightItem[]}
+   */
+  getAll() {
     return this.items;
   }
 
-  public getById(id: string): HighlightItem | undefined {
+  /**
+   * @param {string} id
+   * @returns {HighlightItem | undefined}
+   */
+  getById(id) {
     return this.items.find((item) => item.id === id);
   }
 
-  public findDuplicate(
-    pattern: string,
-    caseSensitive: boolean,
-    isRegex: boolean,
-    excludeId?: string
-  ): HighlightItem | undefined {
+  /**
+   * @param {string} pattern
+   * @param {boolean} caseSensitive
+   * @param {boolean} isRegex
+   * @param {string} [excludeId]
+   * @returns {HighlightItem | undefined}
+   */
+  findDuplicate(pattern, caseSensitive, isRegex, excludeId) {
     return this.items.find(
       (item) =>
         item.id !== excludeId &&
@@ -100,14 +128,16 @@ export class HighlightStore implements vscode.Disposable {
     );
   }
 
-  public async add(
-    pattern: string,
-    options?: Partial<Pick<HighlightItem, 'color' | 'caseSensitive' | 'isRegex' | 'enabled'>>
-  ): Promise<HighlightItem> {
+  /**
+   * @param {string} pattern
+   * @param {Partial<Pick<HighlightItem, 'color' | 'caseSensitive' | 'isRegex' | 'enabled'>>} [options]
+   * @returns {Promise<HighlightItem>}
+   */
+  async add(pattern, options) {
     const config = vscode.workspace.getConfiguration('multiWordHighlighter');
     const caseSensitive =
-      options?.caseSensitive ?? config.get<boolean>('defaultCaseSensitive', false);
-    const isRegex = options?.isRegex ?? config.get<boolean>('defaultIsRegex', false);
+      options?.caseSensitive ?? config.get('defaultCaseSensitive', false);
+    const isRegex = options?.isRegex ?? config.get('defaultIsRegex', false);
     const enabled = options?.enabled ?? true;
 
     const palette = this.getColorPalette();
@@ -119,7 +149,8 @@ export class HighlightStore implements vscode.Disposable {
             palette
           );
 
-    const newItem: HighlightItem = {
+    /** @type {HighlightItem} */
+    const newItem = {
       id: crypto.randomUUID(),
       pattern,
       color,
@@ -133,10 +164,12 @@ export class HighlightStore implements vscode.Disposable {
     return newItem;
   }
 
-  public async update(
-    id: string,
-    patch: Partial<Omit<HighlightItem, 'id'>>
-  ): Promise<HighlightItem | undefined> {
+  /**
+   * @param {string} id
+   * @param {Partial<Omit<HighlightItem, 'id'>>} patch
+   * @returns {Promise<HighlightItem | undefined>}
+   */
+  async update(id, patch) {
     const index = this.items.findIndex((item) => item.id === id);
     if (index === -1) {
       return undefined;
@@ -148,7 +181,8 @@ export class HighlightStore implements vscode.Disposable {
         ? normalizeHexColor(patch.color)
         : current.color;
 
-    const updated: HighlightItem = {
+    /** @type {HighlightItem} */
+    const updated = {
       ...current,
       ...patch,
       color: nextColor,
@@ -161,7 +195,11 @@ export class HighlightStore implements vscode.Disposable {
     return updated;
   }
 
-  public async remove(id: string): Promise<boolean> {
+  /**
+   * @param {string} id
+   * @returns {Promise<boolean>}
+   */
+  async remove(id) {
     const before = this.items.length;
     this.items = this.items.filter((item) => item.id !== id);
     if (this.items.length === before) {
@@ -171,7 +209,10 @@ export class HighlightStore implements vscode.Disposable {
     return true;
   }
 
-  public async setAllEnabled(enabled: boolean): Promise<void> {
+  /**
+   * @param {boolean} enabled
+   */
+  async setAllEnabled(enabled) {
     if (this.items.length === 0) {
       return;
     }
@@ -179,7 +220,7 @@ export class HighlightStore implements vscode.Disposable {
     await this.persist();
   }
 
-  public async clearAll(): Promise<void> {
+  async clearAll() {
     if (this.items.length === 0) {
       return;
     }
@@ -187,7 +228,11 @@ export class HighlightStore implements vscode.Disposable {
     await this.persist();
   }
 
-  public dispose(): void {
+  dispose() {
     this.onDidChangeEmitter.dispose();
   }
 }
+
+module.exports = {
+  HighlightStore,
+};

@@ -1,15 +1,25 @@
-import { HighlightItem, MatchOffset, MatchResult } from './models';
+'use strict';
 
-export const DEFAULT_MAX_MATCHES = 5000;
+/** @typedef {import('./models').HighlightItem} HighlightItem */
+/** @typedef {import('./models').MatchOffset} MatchOffset */
+/** @typedef {import('./models').MatchResult} MatchResult */
 
-export function escapeRegExp(text: string): string {
+const DEFAULT_MAX_MATCHES = 5000;
+
+/**
+ * @param {string} text
+ * @returns {string}
+ */
+function escapeRegExp(text) {
   return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-export function validatePattern(
-  pattern: string,
-  isRegex: boolean
-): { valid: boolean; error?: string } {
+/**
+ * @param {string} pattern
+ * @param {boolean} isRegex
+ * @returns {{ valid: boolean, error?: string }}
+ */
+function validatePattern(pattern, isRegex) {
   if (pattern.length === 0) {
     return { valid: false, error: '文字列が空です。' };
   }
@@ -25,10 +35,12 @@ export function validatePattern(
   }
 }
 
-export function compilePattern(
-  pattern: string,
-  options: { caseSensitive: boolean; isRegex: boolean }
-): RegExp {
+/**
+ * @param {string} pattern
+ * @param {{ caseSensitive: boolean, isRegex: boolean }} options
+ * @returns {RegExp}
+ */
+function compilePattern(pattern, options) {
   const source = options.isRegex ? pattern : escapeRegExp(pattern);
   const flags = options.caseSensitive ? 'g' : 'gi';
   return new RegExp(source, flags);
@@ -38,17 +50,18 @@ export function compilePattern(
  * Finds all non-overlapping matches of a highlight item in the provided text.
  * Safely guards against invalid regular expressions, zero-length matches, and
  * excessive match counts.
+ *
+ * @param {string} text
+ * @param {Pick<HighlightItem, 'pattern' | 'caseSensitive' | 'isRegex'>} item
+ * @param {number} [maxMatches=DEFAULT_MAX_MATCHES]
+ * @returns {MatchResult}
  */
-export function findMatches(
-  text: string,
-  item: Pick<HighlightItem, 'pattern' | 'caseSensitive' | 'isRegex'>,
-  maxMatches: number = DEFAULT_MAX_MATCHES
-): MatchResult {
+function findMatches(text, item, maxMatches = DEFAULT_MAX_MATCHES) {
   if (!item.pattern || text.length === 0) {
     return { matches: [], truncated: false };
   }
 
-  let regex: RegExp;
+  let regex;
   try {
     regex = compilePattern(item.pattern, {
       caseSensitive: item.caseSensitive,
@@ -60,10 +73,11 @@ export function findMatches(
   }
 
   const limit = Math.max(1, maxMatches);
-  const matches: MatchOffset[] = [];
+  /** @type {MatchOffset[]} */
+  const matches = [];
   let truncated = false;
 
-  let match: RegExpExecArray | null;
+  let match;
   while ((match = regex.exec(text)) !== null) {
     const matchedText = match[0];
     if (matchedText.length === 0) {
@@ -88,3 +102,11 @@ export function findMatches(
 
   return { matches, truncated };
 }
+
+module.exports = {
+  DEFAULT_MAX_MATCHES,
+  escapeRegExp,
+  validatePattern,
+  compilePattern,
+  findMatches,
+};

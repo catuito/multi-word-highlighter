@@ -1,13 +1,8 @@
 .vscode/**
 .vscode-test/**
-src/**
-out/**
-out-test/**
+src/test/**
 node_modules/**
 .gitignore
-tsconfig.json
-tsconfig.test.json
-esbuild.js
+jsconfig.json
 **/*.map
-**/*.ts
 *.vsix

@@ -22,7 +22,7 @@
   "activationEvents": [
     "onStartupFinished"
   ],
-  "main": "./dist/extension.js",
+  "main": "./src/extension.js",
   "contributes": {
     "viewsContainers": {
       "activitybar": [
@@ -269,19 +269,6 @@
     }
   },
   "scripts": {
-    "build": "node esbuild.js",
-    "watch": "node esbuild.js --watch",
-    "typecheck": "tsc --noEmit",
-    "compile-tests": "tsc -p tsconfig.test.json",
-    "test": "npm run compile-tests && node --test out-test/test/**/*.test.js",
-    "vscode:prepublish": "npm run build",
-    "package": "vsce package --no-dependencies"
-  },
-  "devDependencies": {
-    "@types/node": "^22.0.0",
-    "@types/vscode": "^1.85.0",
-    "@vscode/vsce": "^3.2.2",
-    "esbuild": "^0.24.2",
-    "typescript": "^5.7.2"
+    "test": "node --test src/test/**/*.test.js"
   }
 }

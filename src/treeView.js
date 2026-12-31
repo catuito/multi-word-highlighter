@@ -1,16 +1,22 @@
-import * as vscode from 'vscode';
-import { createColorSwatchSvgDataUri } from './colors';
-import { ActiveMatchInfo, HighlightDecorator } from './decorator';
-import { HighlightItem } from './models';
-import { HighlightStore } from './store';
+'use strict';
 
-export class HighlightTreeItem extends vscode.TreeItem {
-  constructor(
-    public readonly item: HighlightItem,
-    matchInfo?: ActiveMatchInfo
-  ) {
+const vscode = require('vscode');
+const { createColorSwatchSvgDataUri } = require('./colors');
+
+/** @typedef {import('./decorator').ActiveMatchInfo} ActiveMatchInfo */
+/** @typedef {import('./decorator').HighlightDecorator} HighlightDecorator */
+/** @typedef {import('./models').HighlightItem} HighlightItem */
+/** @typedef {import('./store').HighlightStore} HighlightStore */
+
+class HighlightTreeItem extends vscode.TreeItem {
+  /**
+   * @param {HighlightItem} item
+   * @param {ActiveMatchInfo} [matchInfo]
+   */
+  constructor(item, matchInfo) {
     super(item.pattern, vscode.TreeItemCollapsibleState.None);
 
+    this.item = item;
     this.id = item.id;
     this.contextValue = item.enabled ? 'highlightItem_enabled' : 'highlightItem_disabled';
     this.checkboxState = item.enabled
@@ -27,8 +33,13 @@ export class HighlightTreeItem extends vscode.TreeItem {
     };
   }
 
-  private buildDescription(item: HighlightItem, matchInfo?: ActiveMatchInfo): string {
-    const parts: string[] = [];
+  /**
+   * @param {HighlightItem} item
+   * @param {ActiveMatchInfo} [matchInfo]
+   * @returns {string}
+   */
+  buildDescription(item, matchInfo) {
+    const parts = [];
 
     if (!item.enabled) {
       parts.push('OFF');
@@ -38,7 +49,7 @@ export class HighlightTreeItem extends vscode.TreeItem {
       parts.push(`${matchInfo.count}${matchInfo.truncated ? '+' : ''}件`);
     }
 
-    const flags: string[] = [];
+    const flags = [];
     if (item.caseSensitive) {
       flags.push('Aa');
     }
@@ -52,7 +63,12 @@ export class HighlightTreeItem extends vscode.TreeItem {
     return parts.join('  ');
   }
 
-  private buildTooltip(item: HighlightItem, matchInfo?: ActiveMatchInfo): vscode.MarkdownString {
+  /**
+   * @param {HighlightItem} item
+   * @param {ActiveMatchInfo} [matchInfo]
+   * @returns {vscode.MarkdownString}
+   */
+  buildTooltip(item, matchInfo) {
     const md = new vscode.MarkdownString();
     md.isTrusted = false;
 
@@ -77,33 +93,43 @@ export class HighlightTreeItem extends vscode.TreeItem {
   }
 }
 
-function escapeMarkdownCode(value: string): string {
+/**
+ * @param {string} value
+ * @returns {string}
+ */
+function escapeMarkdownCode(value) {
   return value.replace(/`/g, '\\`');
 }
 
-export class HighlightTreeDataProvider
-  implements vscode.TreeDataProvider<HighlightTreeItem>, vscode.Disposable
-{
-  private readonly onDidChangeTreeDataEmitter = new vscode.EventEmitter<
-    HighlightTreeItem | undefined | void
-  >();
-  public readonly onDidChangeTreeData: vscode.Event<HighlightTreeItem | undefined | void> =
-    this.onDidChangeTreeDataEmitter.event;
+class HighlightTreeDataProvider {
+  /**
+   * @param {HighlightStore} store
+   * @param {HighlightDecorator} decorator
+   */
+  constructor(store, decorator) {
+    this.store = store;
+    this.decorator = decorator;
+    this.onDidChangeTreeDataEmitter = new vscode.EventEmitter();
+    this.onDidChangeTreeData = this.onDidChangeTreeDataEmitter.event;
+  }
 
-  constructor(
-    private readonly store: HighlightStore,
-    private readonly decorator: HighlightDecorator
-  ) {}
-
-  public refresh(): void {
+  refresh() {
     this.onDidChangeTreeDataEmitter.fire();
   }
 
-  public getTreeItem(element: HighlightTreeItem): vscode.TreeItem {
+  /**
+   * @param {HighlightTreeItem} element
+   * @returns {vscode.TreeItem}
+   */
+  getTreeItem(element) {
     return element;
   }
 
-  public getChildren(element?: HighlightTreeItem): HighlightTreeItem[] {
+  /**
+   * @param {HighlightTreeItem} [element]
+   * @returns {HighlightTreeItem[]}
+   */
+  getChildren(element) {
     if (element) {
       return [];
     }
@@ -112,7 +138,12 @@ export class HighlightTreeDataProvider
       .map((item) => new HighlightTreeItem(item, this.decorator.getActiveMatchInfo(item.id)));
   }
 
-  public dispose(): void {
+  dispose() {
     this.onDidChangeTreeDataEmitter.dispose();
   }
 }
+
+module.exports = {
+  HighlightTreeItem,
+  HighlightTreeDataProvider,
+};

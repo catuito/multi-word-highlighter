@@ -1,6 +1,8 @@
-import * as assert from 'node:assert/strict';
-import { describe, it } from 'node:test';
-import { escapeRegExp, findMatches, validatePattern } from '../matcher';
+'use strict';
+
+const assert = require('node:assert/strict');
+const { describe, it } = require('node:test');
+const { escapeRegExp, findMatches, validatePattern } = require('../matcher');
 
 describe('matcher', () => {
   it('finds case-insensitive literal matches by default', () => {
