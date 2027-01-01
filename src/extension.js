@@ -61,6 +61,12 @@ function activate(context) {
     vscode.window.onDidChangeActiveTextEditor(() => {
       decorator.refreshAllEditors();
     }),
+    vscode.window.onDidChangeWindowState((state) => {
+      // Pick up changes made in other windows
+      if (state.focused) {
+        store.sync();
+      }
+    }),
     vscode.window.onDidChangeVisibleTextEditors(() => {
       decorator.refreshAllEditors();
     }),
@@ -446,7 +452,16 @@ async function jumpToNextMatchCommand(store, decorator, target) {
     return;
   }
 
-  const ranges = decorator.getRangesForItem(editor, item);
+  const result = await decorator.getRangesForItem(editor, item);
+  if (!result) {
+    return;
+  }
+  if (result.error) {
+    vscode.window.setStatusBarMessage(`"${item.pattern}": ${result.error}`, 4000);
+    return;
+  }
+
+  const { ranges } = result;
   if (ranges.length === 0) {
     vscode.window.setStatusBarMessage(
       `現在のファイルに "${item.pattern}" は見つかりませんでした`,
@@ -456,7 +471,7 @@ async function jumpToNextMatchCommand(store, decorator, target) {
   }
 
   const cursorPos = editor.selection.active;
-  const nextRange = ranges.find((r) => r.start.isAfter(cursorPos)) ?? ranges[0];
+  const nextRange = ranges.find((r) => r.start.isAfterOrEqual(cursorPos)) ?? ranges[0];
 
   editor.selection = new vscode.Selection(nextRange.start, nextRange.end);
   editor.revealRange(nextRange, vscode.TextEditorRevealType.InCenterIfOutsideViewport);

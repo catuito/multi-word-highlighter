@@ -42,7 +42,8 @@ function validatePattern(pattern, isRegex) {
  */
 function compilePattern(pattern, options) {
   const source = options.isRegex ? pattern : escapeRegExp(pattern);
-  const flags = options.caseSensitive ? 'g' : 'gi';
+  // `m` makes `^` and `$` match at every line, like VSCode's own search.
+  const flags = options.caseSensitive ? 'gm' : 'gim';
   return new RegExp(source, flags);
 }
 
