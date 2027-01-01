@@ -69,6 +69,21 @@ describe('matcher', () => {
     ]);
   });
 
+  it('matches ^ and $ at every line', () => {
+    const find = (pattern) =>
+      findMatches('ERROR a\r\nINFO b\nERROR b\n', { pattern, caseSensitive: true, isRegex: true })
+        .matches;
+
+    assert.deepEqual(find('^ERROR'), [
+      { start: 0, end: 5 },
+      { start: 16, end: 21 },
+    ]);
+    assert.deepEqual(find('b$'), [
+      { start: 14, end: 15 },
+      { start: 22, end: 23 },
+    ]);
+  });
+
   it('returns an error gracefully on invalid regex patterns', () => {
     const validation = validatePattern('[unclosed', true);
     assert.equal(validation.valid, false);

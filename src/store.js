@@ -91,9 +91,35 @@ class HighlightStore {
     this.items = loaded;
   }
 
-  async persist() {
-    await this.getMemento().update(STORAGE_KEY, this.items);
+  /**
+   * Re-reads storage and notifies listeners only if another window changed it.
+   */
+  sync() {
+    const before = JSON.stringify(this.items);
+    this.load();
+    if (JSON.stringify(this.items) !== before) {
+      this.onDidChangeEmitter.fire();
+    }
+  }
+
+  /**
+   * Applies a change on top of the latest stored items. Other windows share the
+   * same storage, so writing back this window's copy would drop their changes.
+   *
+   * @param {(items: HighlightItem[]) => HighlightItem[]} change
+   *   returns the same array when there is nothing to change
+   * @returns {Promise<boolean>} whether anything was changed
+   */
+  async mutate(change) {
+    this.sync();
+    const next = change(this.items);
+    if (next === this.items) {
+      return false;
+    }
+    this.items = next;
+    await this.getMemento().update(STORAGE_KEY, next);
     this.onDidChangeEmitter.fire();
+    return true;
   }
 
   /**
@@ -140,27 +166,26 @@ class HighlightStore {
     const isRegex = options?.isRegex ?? config.get('defaultIsRegex', false);
     const enabled = options?.enabled ?? true;
 
-    const palette = this.getColorPalette();
-    const color =
-      options?.color && isValidHexColor(options.color)
-        ? normalizeHexColor(options.color)
-        : pickNextColor(
-            this.items.map((item) => item.color),
-            palette
-          );
-
     /** @type {HighlightItem} */
     const newItem = {
       id: crypto.randomUUID(),
       pattern,
-      color,
+      color: '',
       enabled,
       caseSensitive,
       isRegex,
     };
 
-    this.items = [...this.items, newItem];
-    await this.persist();
+    await this.mutate((items) => {
+      newItem.color =
+        options?.color && isValidHexColor(options.color)
+          ? normalizeHexColor(options.color)
+          : pickNextColor(
+              items.map((item) => item.color),
+              this.getColorPalette()
+            );
+      return [...items, newItem];
+    });
     return newItem;
   }
 
@@ -170,28 +195,21 @@ class HighlightStore {
    * @returns {Promise<HighlightItem | undefined>}
    */
   async update(id, patch) {
-    const index = this.items.findIndex((item) => item.id === id);
-    if (index === -1) {
-      return undefined;
-    }
-
-    const current = this.items[index];
-    const nextColor =
-      patch.color !== undefined && isValidHexColor(patch.color)
-        ? normalizeHexColor(patch.color)
-        : current.color;
-
-    /** @type {HighlightItem} */
-    const updated = {
-      ...current,
-      ...patch,
-      color: nextColor,
-    };
-
-    const nextItems = [...this.items];
-    nextItems[index] = updated;
-    this.items = nextItems;
-    await this.persist();
+    /** @type {HighlightItem | undefined} */
+    let updated;
+    await this.mutate((items) => {
+      const current = items.find((item) => item.id === id);
+      if (!current) {
+        return items;
+      }
+      const color =
+        patch.color !== undefined && isValidHexColor(patch.color)
+          ? normalizeHexColor(patch.color)
+          : current.color;
+      const next = { ...current, ...patch, color };
+      updated = next;
+      return items.map((item) => (item === current ? next : item));
+    });
     return updated;
   }
 
@@ -200,32 +218,22 @@ class HighlightStore {
    * @returns {Promise<boolean>}
    */
   async remove(id) {
-    const before = this.items.length;
-    this.items = this.items.filter((item) => item.id !== id);
-    if (this.items.length === before) {
-      return false;
-    }
-    await this.persist();
-    return true;
+    return this.mutate((items) =>
+      items.some((item) => item.id === id) ? items.filter((item) => item.id !== id) : items
+    );
   }
 
   /**
    * @param {boolean} enabled
    */
   async setAllEnabled(enabled) {
-    if (this.items.length === 0) {
-      return;
-    }
-    this.items = this.items.map((item) => ({ ...item, enabled }));
-    await this.persist();
+    await this.mutate((items) =>
+      items.length === 0 ? items : items.map((item) => ({ ...item, enabled }))
+    );
   }
 
   async clearAll() {
-    if (this.items.length === 0) {
-      return;
-    }
-    this.items = [];
-    await this.persist();
+    await this.mutate((items) => (items.length === 0 ? items : []));
   }
 
   dispose() {
